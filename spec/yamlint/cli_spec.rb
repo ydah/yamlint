@@ -53,6 +53,40 @@ RSpec.describe Yamlint::Cli do
 
       after { FileUtils.remove_entry(tmpdir) }
 
+      it 'lists changes without writing when --dry-run follows format' do
+        file = File.join(tmpdir, 'test.yaml')
+        original = "key: value   \n"
+        File.write(file, original)
+
+        cli = described_class.new(['format', '--dry-run', file])
+        expect { cli.run }.to output("Would fix 1 file(s):\n  #{file}\n").to_stdout
+        expect(File.read(file)).to eq(original)
+      end
+
+      it 'previews earlier paths and treats --dry-run after -- as a filename' do
+        Dir.chdir(tmpdir) do
+          original = "key: value   \n"
+          File.write('file.yaml', original)
+          File.write('--dry-run', original)
+
+          cli = described_class.new(%w[format file.yaml --dry-run -- --dry-run])
+          expect { cli.run }.to output("Would fix 2 file(s):\n  --dry-run\n  file.yaml\n").to_stdout
+          expect([File.read('file.yaml'), File.read('--dry-run')]).to eq([original, original])
+        end
+      end
+
+      it 'keeps an option-like filename from selecting the whole directory' do
+        Dir.chdir(tmpdir) do
+          original = "key: value   \n"
+          File.write('-s', original)
+          File.write('other.yml', original)
+
+          described_class.new(%w[format -s]).run
+          expect(File.read('-s')).to eq("key: value\n")
+          expect(File.read('other.yml')).to eq(original)
+        end
+      end
+
       it 'formats files and returns 0' do
         file = File.join(tmpdir, 'test.yaml')
         File.write(file, "key: value   \n")

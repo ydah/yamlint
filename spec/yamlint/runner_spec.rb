@@ -57,6 +57,18 @@ RSpec.describe Yamlint::Runner do
       expect(result).to include(files: 1, changed: 1, exit_code: 0)
     end
 
+    it 'reports only files that would change in a dry run' do
+      file = File.join(tmpdir, 'needs-formatting.yaml')
+      original = "key: value   \n"
+      File.write(file, original)
+      File.write(File.join(tmpdir, 'clean.yml'), "other: value\n")
+
+      result = runner.format([tmpdir], dry_run: true)
+
+      expect(result).to include(changed: 1, changed_files: [file])
+      expect(File.read(file)).to eq(original)
+    end
+
     it 'reports unchanged files' do
       File.write(File.join(tmpdir, 'test.yaml'), "key: value\n")
 
