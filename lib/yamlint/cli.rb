@@ -97,8 +97,17 @@ module Yamlint
       result[:exit_code]
     end
 
+    def format_paths
+      separator = @argv.index('--')
+      paths = @argv.take(separator || @argv.length)
+      @options[:dry_run] = true if paths.delete('--dry-run')
+      return paths + @argv.drop(separator + 1) if separator
+
+      paths.empty? ? ['.'] : paths
+    end
+
     def run_format
-      paths = @argv.empty? ? ['.'] : @argv
+      paths = format_paths
       config = load_config
       runner = Runner.new(config:, output_format: @options[:format])
 

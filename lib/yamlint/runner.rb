@@ -42,7 +42,7 @@ module Yamlint
 
       files.each do |filepath|
         original = File.read(filepath)
-        formatted = @formatter.format(original, dry_run:)
+        formatted = @formatter.format(original)
 
         if original != formatted
           changed_files << filepath
